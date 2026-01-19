@@ -2,6 +2,9 @@
 #include "main.h"
 #include <stdio.h>
 
+#define RX_BUFFER_SIZE 10
+volatile uint8_t RxBuffer[RX_BUFFER_SIZE];
+
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 /* USER CODE END Includes */
@@ -32,6 +35,7 @@ COM_InitTypeDef BspCOMInit;
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
+static void MX_DMA_Init(void); 
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -82,16 +86,9 @@ int main(void)
   BspCOMInit.HwFlowCtl  = COM_HWCONTROL_NONE;
   if (BSP_COM_Init(COM1, &BspCOMInit) != BSP_ERROR_NONE) { Error_Handler(); }
 
-  /* USER CODE BEGIN 2 */
-  // 1. RXNEIE (RX Not Empty Interrupt Enable) 비트 셋팅 -> LPUART register map 참고 
-  // 데이터가 들어오면(Not Empty) 인터럽트를 걸어라!
-  // CR1 레지스터의 5번 비트가 RXNEIE입니다. LPUART 32 bit -> 4 byte -> 1UL
-  LPUART1->CR1 |= (1UL << 5);
+  MX_DMA_Init();
+  LPUART1->CR3 |= (1UL << 6); // DMAR (DMA Enable for Reception) bit
 
-  // 2. NVIC (Nested Vectored Interrupt Controller) 설정 -> CPU에 (UART, Timer, CAN, ADC 등) 누구를 들여보낼지 결정
-  // ARM 코어(CPU) 차원에서 LPUART1의 인터럽트 라인을 켜줍니다.
-  NVIC_EnableIRQ(LPUART1_IRQn);
-  /* USER CODE END 2 */
   while(1){}
   // Embeded Code never finishes
 }
